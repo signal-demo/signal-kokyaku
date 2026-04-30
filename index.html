@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>顧客信号機ダッシュボード</title>
+  <title>ビジネスシグナル | 顧客</title>
   <script src="https://unpkg.com/xlsx/dist/xlsx.full.min.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -104,11 +104,6 @@
     }
     .risk-btn.active { background: rgba(239,68,68,0.75); }
 
-    .own-data-btn {
-      background: rgba(255,255,255,0.14); border: none; color: white;
-      padding: 5px 11px; border-radius: 6px; font-size: 12px;
-      cursor: pointer; white-space: nowrap;
-    }
     .updated { font-size: 10px; opacity: 0.65; text-align: right; line-height: 1.5; }
 
     /* ===== MAIN ===== */
@@ -186,6 +181,68 @@
     .c-val.warning { color: #f59e0b; }
     .c-val.good    { color: #10b981; }
     .no-results { text-align: center; padding: 60px 20px; color: #9ca3af; grid-column: 1 / -1; font-size: 14px; }
+
+    .signal-rules { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px 16px 14px; margin-bottom: 14px; }
+    .signal-rules-title { font-size: 12px; font-weight: 700; color: #1e293b; margin: 0 0 8px; letter-spacing: 0.02em; }
+    .signal-rules-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 700px) { .signal-rules-cols { grid-template-columns: 1fr; } }
+    .rule-block { font-size: 11px; color: #475569; line-height: 1.45; }
+    .rule-h { font-weight: 600; color: #334155; margin-bottom: 5px; font-size: 11px; }
+    .rule-h .rule-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    .rule-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 1px 0; }
+    .r-red { color: #b91c1c; font-weight: 600; }
+    .r-amber { color: #b45309; font-weight: 600; }
+    .r-grn { color: #047857; font-weight: 600; }
+
+    @keyframes crFadeIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .compound-overlay {
+      position: fixed; inset: 0; z-index: 300;
+      display: flex; align-items: center; justify-content: center;
+      padding: 16px; padding-top: max(16px, env(safe-area-inset-top));
+      background: rgba(15, 23, 42, 0.5);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      visibility: hidden; opacity: 0; pointer-events: none;
+      transition: opacity 0.2s;
+    }
+    .compound-overlay.open { visibility: visible; opacity: 1; pointer-events: auto; }
+    .compound-panel {
+      width: 100%; max-width: 28rem; max-height: min(88vh, 640px);
+      background: #fff; border-radius: 12px; overflow: hidden;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25);
+      display: flex; flex-direction: column;
+      animation: crFadeIn 0.2s ease-out forwards;
+    }
+    .compound-header {
+      position: relative; background: #fff1f1; padding: 20px 20px 16px; flex-shrink: 0; border-radius: 12px 12px 0 0;
+    }
+    .compound-close {
+      position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: none; border-radius: 50%;
+      background: transparent; color: #9ca3af; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .compound-close:hover { color: #4b5563; background: rgba(0,0,0,0.05); }
+    .compound-h1 { display: flex; align-items: flex-start; gap: 10px; }
+    .compound-dot { width: 12px; height: 12px; border-radius: 50%; background: #ef4444; flex-shrink: 0; margin-top: 3px; }
+    .compound-title { font-size: 16px; font-weight: 700; color: #991b1b; line-height: 1.35; margin: 0; }
+    .compound-sub { font-size: 14px; color: #dc2626; margin: 6px 0 0; line-height: 1.45; }
+    .compound-body { padding: 10px 12px 12px; overflow-y: auto; flex: 1; min-height: 0; background: #fff; }
+    .cr-item {
+      display: flex; justify-content: space-between; gap: 10px; align-items: flex-start;
+      padding: 12px; margin-bottom: 8px; border-radius: 8px;
+      border: 1px solid rgba(254, 202, 202, 0.9); background: #fff5f5; cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .cr-item:last-child { margin-bottom: 0; }
+    .cr-item:hover { background: #ffeded; border-color: #f87171; }
+    .cr-left { min-width: 0; flex: 1; }
+    .cr-id { font-size: 10px; color: #9ca3af; margin-bottom: 2px; }
+    .cr-name { font-size: 14px; font-weight: 700; color: #111827; line-height: 1.3; word-break: break-word; }
+    .cr-addr { font-size: 12px; color: #6b7280; margin-top: 3px; display: flex; align-items: flex-start; gap: 3px; }
+    .cr-metric { text-align: right; font-size: 14px; font-weight: 600; color: #dc2626; line-height: 1.35; }
 
     /* ===== MODAL ===== */
     .overlay {
@@ -276,7 +333,7 @@
   <div class="header">
     <div class="header-left">
       <span class="header-icon">👥</span>
-      <span class="header-title">顧客信号機ダッシュボード</span>
+      <span class="header-title">ビジネスシグナル | 顧客</span>
       <span class="demo-badge" id="demo-label">SAMPLE</span>
     </div>
     <div class="header-right">
@@ -287,12 +344,29 @@
       <button class="risk-btn" onclick="toggleComposite()" id="btn-comp">
         <span style="color:#f87171">●</span> 複合リスク
       </button>
-      <button class="own-data-btn" onclick="showDropZone()">📂 自社データで試す</button>
       <div class="updated">最終更新<br><span id="updated-time"></span></div>
     </div>
   </div>
 
   <div class="main">
+    <div class="signal-rules" aria-label="信号の判定条件">
+      <p class="signal-rules-title">赤・黄・緑の条件（上部の「達成率 / 粗利率」切替で1つを選び、その色をカードに表示）</p>
+      <div class="signal-rules-cols">
+        <div class="rule-block">
+          <div class="rule-h"><span class="rule-dot" style="background:#ef4444"></span><span class="rule-dot" style="background:#f59e0b"></span><span class="rule-dot" style="background:#10b981"></span>達成率</div>
+          <div class="rule-row"><span class="r-red">危険(赤)：</span>未満 80%</div>
+          <div class="rule-row"><span class="r-amber">注意(黄)：</span>80% 以上 95% 未満</div>
+          <div class="rule-row"><span class="r-grn">順調(緑)：</span>95% 以上</div>
+        </div>
+        <div class="rule-block">
+          <div class="rule-h"><span class="rule-dot" style="background:#ef4444"></span><span class="rule-dot" style="background:#f59e0b"></span><span class="rule-dot" style="background:#10b981"></span>粗利率</div>
+          <div class="rule-row"><span class="r-red">危険(赤)：</span>未満 20%</div>
+          <div class="rule-row"><span class="r-amber">注意(黄)：</span>20% 以上 30% 未満</div>
+          <div class="rule-row"><span class="r-grn">順調(緑)：</span>30% 以上</div>
+        </div>
+      </div>
+      <p class="rule-row" style="margin-top:8px;font-size:10px;color:#94a3b8;">複合リスク：上記のうち「達成率が赤」かつ「粗利率が赤」に当てはまる顧客</p>
+    </div>
     <div class="search-wrap">
       <input class="search-input" id="search" type="text"
         placeholder="🔍 顧客名・業種・担当者で検索" oninput="renderCards()">
@@ -345,7 +419,66 @@
   </div>
 </div>
 
+<div class="compound-overlay" id="compound-overlay" onclick="maybeCloseCompound(event)">
+  <div class="compound-panel" onclick="event.stopPropagation()">
+    <div class="compound-header">
+      <button type="button" class="compound-close" onclick="closeCompoundModal()" aria-label="閉じる">✕</button>
+      <div class="compound-h1">
+        <span class="compound-dot" aria-hidden="true"></span>
+        <div>
+          <h2 class="compound-title" id="compound-h1">複合リスク</h2>
+          <p class="compound-sub" id="compound-sub"></p>
+        </div>
+      </div>
+    </div>
+    <div class="compound-body" id="compound-list"></div>
+  </div>
+</div>
+
 <script>
+  function __escK(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+  function buildCompoundListKokyaku(list) {
+    document.getElementById('compound-h1').textContent = '達成率・粗利率 両方赤の顧客';
+    document.getElementById('compound-sub').textContent = '達成率が危険（80%未満）かつ 粗利率が危険（20%未満）';
+    const el = document.getElementById('compound-list');
+    if (!el) return;
+    if (!list.length) {
+      el.innerHTML = '<p style="text-align:center;color:#9ca3af;padding:2.5rem 0;font-size:14px;">該当する顧客はありません。</p>';
+      return;
+    }
+    el.innerHTML = list.map(c => `
+      <div class="cr-item" role="button" onclick="openFromComposite(${c.id})">
+        <div class="cr-left">
+          <div class="cr-id">No.${c.id}</div>
+          <div class="cr-name">${__escK(c.name)}</div>
+          <div class="cr-addr"><span aria-hidden="true">・</span>${__escK(c.industry || '')} · 担当：${__escK(c.manager || '')}</div>
+        </div>
+        <div>
+          <div class="cr-metric">達成率 ${c.achievement.toFixed(1)}%</div>
+          <div class="cr-metric">粗利率 ${c.profit.toFixed(1)}%</div>
+        </div>
+      </div>`).join('');
+  }
+  function closeCompoundModal() {
+    const o = document.getElementById('compound-overlay');
+    if (o) o.classList.remove('open');
+    composite = false;
+    const b = document.getElementById('btn-comp');
+    if (b) b.classList.remove('active');
+    renderCards();
+  }
+  function maybeCloseCompound(e) { if (e.target === document.getElementById('compound-overlay')) closeCompoundModal(); }
+  function openFromComposite(id) {
+    const o = document.getElementById('compound-overlay');
+    if (o) o.classList.remove('open');
+    composite = false;
+    const b = document.getElementById('btn-comp');
+    if (b) b.classList.remove('active');
+    syncSummaryActive();
+    openModal(id);
+    renderCards();
+  }
+
   // ===== サンプルデータ（埋め込み） =====
   const SAMPLE_DATA = [
     { id:1,  name:'株式会社アサヒプランニング',   industry:'広告・マーケ',  manager:'田中 健太', sales:320,  target:350,  achievement:91.4,  profit:28.5, yoy:95.2,  lastMeeting:'2026/04/15' },
@@ -390,6 +523,10 @@
     document.getElementById('updated-time').textContent =
       new Date().toLocaleString('ja-JP', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
     filter = 'all'; composite = false;
+    const co = document.getElementById('compound-overlay');
+    if (co) co.classList.remove('open');
+    const bc = document.getElementById('btn-comp');
+    if (bc) bc.classList.remove('active');
     document.getElementById('search').value = '';
     syncSummaryActive();
     renderAll();
@@ -436,12 +573,6 @@
     reader.readAsArrayBuffer(file);
   }
 
-  function showDropZone() {
-    document.getElementById('dashboard').style.display = 'none';
-    dz.style.display = 'flex';
-    document.getElementById('file-input').value = '';
-  }
-
   function backToDemo() {
     dz.style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
@@ -475,7 +606,17 @@
         sig(c.achievement, 'achievement') === 'danger' &&
         sig(c.profit, 'profit') === 'danger'
       );
-    } else if (filter !== 'all') {
+      document.getElementById('sec-title').textContent = `達成率・粗利率 両方赤（${list.length}社）`;
+      buildCompoundListKokyaku(list);
+      const cox = document.getElementById('compound-overlay');
+      if (cox) cox.classList.add('open');
+      const grid0 = document.getElementById('card-grid');
+      grid0.innerHTML = '<div class="no-results">一覧はポップアップで表示しています。</div>';
+      return;
+    }
+    const cox0 = document.getElementById('compound-overlay');
+    if (cox0) cox0.classList.remove('open');
+    if (filter !== 'all') {
       list = list.filter(c => sig(metricVal(c), metric) === filter);
     }
 
@@ -485,9 +626,7 @@
       warning: `注意 — フォローが必要（${list.length}社）`,
       good:    `順調（${list.length}社）`,
     };
-    document.getElementById('sec-title').textContent = composite
-      ? `🚨 複合リスク — 達成率・粗利率の両方が危険（${list.length}社）`
-      : titles[filter];
+    document.getElementById('sec-title').textContent = titles[filter];
 
     const grid = document.getElementById('card-grid');
     if (!list.length) {
@@ -519,6 +658,10 @@
   function toggleComposite() {
     composite = !composite;
     document.getElementById('btn-comp').classList.toggle('active', composite);
+    if (!composite) {
+      const co = document.getElementById('compound-overlay');
+      if (co) co.classList.remove('open');
+    }
     filter = 'all';
     syncSummaryActive();
     renderCards();
