@@ -128,7 +128,7 @@
       border: 1.5px solid #e5e7eb; cursor: pointer; transition: all 0.15s;
     }
     .sum-card:hover { box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
-    .sum-card.active { border-color: #1a56db; box-shadow: 0 2px 12px rgba(26,86,219,0.15); }
+    .sum-card.active { border-color: #1a56db; background: #eff6ff; box-shadow: 0 2px 12px rgba(26,86,219,0.15); }
     .sum-card.s-total  { border-left: 4px solid #1a56db; }
     .sum-card.s-danger { border-left: 4px solid #ef4444; }
     .sum-card.s-warn   { border-left: 4px solid #f59e0b; }
@@ -137,7 +137,7 @@
     .sum-num { font-size: 32px; font-weight: 700; line-height: 1; }
     .sum-num.c-total  { color: #1a56db; }
     .sum-num.c-danger { color: #ef4444; }
-    .sum-num.c-warn   { color: #f59e0b; }
+    .sum-num.c-warn   { color: #b45309; }
     .sum-num.c-good   { color: #10b981; }
     .sum-unit { font-size: 13px; font-weight: 400; color: #9ca3af; margin-left: 3px; }
 
@@ -178,7 +178,7 @@
     .c-val { font-size: 26px; font-weight: 700; line-height: 1; }
     .c-val .unit { font-size: 13px; font-weight: 400; }
     .c-val.danger  { color: #ef4444; }
-    .c-val.warning { color: #f59e0b; }
+    .c-val.warning { color: #b45309; }
     .c-val.good    { color: #10b981; }
     .no-results { text-align: center; padding: 60px 20px; color: #9ca3af; grid-column: 1 / -1; font-size: 14px; }
 
@@ -191,7 +191,7 @@
     .rule-h .rule-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
     .rule-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 1px 0; }
     .r-red { color: #b91c1c; font-weight: 600; }
-    .r-amber { color: #b45309; font-weight: 600; }
+    .r-amber { color: #92400e; font-weight: 600; }
     .r-grn { color: #047857; font-weight: 600; }
 
     @keyframes crFadeIn {
@@ -291,17 +291,10 @@
     .mm-val { font-size: 24px; font-weight: 700; }
     .mm-val .u { font-size: 13px; font-weight: 400; margin-left: 1px; }
     .mm-val.good    { color: #10b981; }
-    .mm-val.warning { color: #f59e0b; }
+    .mm-val.warning { color: #b45309; }
     .mm-val.danger  { color: #ef4444; }
     .mm-val.blue    { color: #1a56db; }
     .mm-val.gray    { color: #374151; }
-    @media (max-width: 640px) {
-      .header { height: auto; flex-wrap: wrap; padding: 8px 12px; gap: 6px; }
-      .header-left { width: 100%; }
-      .header-right { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
-      .updated { display: none; }
-    }
-  
     @media (max-width: 640px) {
       .header {
         height: auto;
@@ -319,9 +312,11 @@
         flex-wrap: wrap;
         gap: 6px;
       }
-      .tog-btn { padding: 5px 9px; font-size: 12px; }
-      .risk-btn { padding: 5px 9px; font-size: 12px; }
+      .tog-btn { padding: 8px 12px; font-size: 13px; min-height: 44px; }
+      .risk-btn { padding: 8px 12px; font-size: 13px; min-height: 44px; }
       .updated { display: none; }
+      .summary-row { grid-template-columns: 1fr 1fr; }
+      .search-input { width: 100%; }
     }
   
     .criteria-bar {
@@ -332,7 +327,7 @@
     .criteria-label { font-weight: 700; color: #1e293b; white-space: nowrap; }
     .criteria-sep { color: #94a3b8; }
     .c-red   { color: #ef4444; font-weight: 600; }
-    .c-amber { color: #f59e0b; font-weight: 600; }
+    .c-amber { color: #b45309; font-weight: 600; }
     .c-grn   { color: #10b981; font-weight: 600; }
     .c-div   { color: #cbd5e1; margin: 0 6px; }
   </style>
@@ -391,7 +386,7 @@
   <div class="main">
     <div class="search-wrap">
       <input class="search-input" id="search" type="text"
-        placeholder="🔍 顧客名・業種・担当者で検索" oninput="renderCards()">
+        placeholder="🔍 顧客名・業種・担当者で検索">
     </div>
 
     <div class="summary-row">
@@ -541,6 +536,11 @@
   // ===== 起動時：サンプルデータで即表示 =====
   window.addEventListener('DOMContentLoaded', () => {
     loadData(SAMPLE_DATA, true);
+    let searchTimer = null;
+    document.getElementById('search').addEventListener('input', () => {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(renderCards, 300);
+    });
   });
 
   function loadData(data, demo) {
@@ -576,26 +576,45 @@
 
   function handleFile(e) { if (e.target.files[0]) processFile(e.target.files[0]); }
 
+  const toNum = v => (v !== undefined && v !== '' && !isNaN(+v)) ? +v : 0;
+
   function processFile(file) {
+    if (file.size > 10 * 1024 * 1024) {
+      alert('ファイルサイズが大きすぎます（10MB以内にしてください）');
+      return;
+    }
     const reader = new FileReader();
     reader.onload = e => {
-      const wb = XLSX.read(e.target.result, { type: 'array' });
-      const ws = wb.Sheets[wb.SheetNames[0]];
-      const data = XLSX.utils.sheet_to_json(ws).map((r, i) => ({
-        id: i + 1,
-        name:        r['顧客名']         || `顧客${i+1}`,
-        industry:    r['業種']           || '',
-        manager:     r['担当者']         || '',
-        sales:       +r['売上(万円/月)'] || +r['売上']  || 0,
-        target:      +r['目標(万円/月)'] || +r['目標']  || 0,
-        achievement: +r['達成率(%)']     || +r['達成率'] || 0,
-        profit:      +r['粗利率(%)']     || +r['粗利率'] || 0,
-        yoy:         +r['前年比(%)']     || +r['前年比'] || 0,
-        lastMeeting: r['最終商談日']     || r['最終取引日'] || '—',
-      }));
-      dz.style.display = 'none';
-      document.getElementById('dashboard').style.display = 'block';
-      loadData(data, false);
+      try {
+        const wb = XLSX.read(e.target.result, { type: 'array' });
+        const ws = wb.Sheets[wb.SheetNames[0]];
+        const raw = XLSX.utils.sheet_to_json(ws);
+        if (!raw.length) {
+          alert('データが見つかりませんでした。Excelの形式を確認してください。');
+          return;
+        }
+        const data = raw.map((r, i) => ({
+          id: i + 1,
+          name:        r['顧客名']         || `顧客${i+1}`,
+          industry:    r['業種']           || '',
+          manager:     r['担当者']         || '',
+          sales:       toNum(r['売上(万円/月)'] ?? r['売上']),
+          target:      toNum(r['目標(万円/月)'] ?? r['目標']),
+          achievement: toNum(r['達成率(%)']     ?? r['達成率']),
+          profit:      toNum(r['粗利率(%)']     ?? r['粗利率']),
+          yoy:         toNum(r['前年比(%)']     ?? r['前年比']),
+          lastMeeting: r['最終商談日']     || r['最終取引日'] || '—',
+        }));
+        dz.style.display = 'none';
+        document.getElementById('dashboard').style.display = 'block';
+        loadData(data, false);
+      } catch (err) {
+        alert('ファイルの読み込みに失敗しました。Excelファイルかどうか確認してください。');
+        console.error('XLSX parse error:', err);
+      }
+    };
+    reader.onerror = () => {
+      alert('ファイルの読み込みに失敗しました。');
     };
     reader.readAsArrayBuffer(file);
   }
@@ -665,8 +684,8 @@
       const s = sig(v, metric);
       return `<div class="c-card ${s}" onclick="openModal(${c.id})">
         <div class="c-top"><span class="c-id">No.${c.id}</span><span class="sig ${s}"></span></div>
-        <div class="c-industry">${c.industry}</div>
-        <div class="c-name">${c.name}</div>
+        <div class="c-industry">${__escK(c.industry)}</div>
+        <div class="c-name">${__escK(c.name)}</div>
         <div class="c-val ${s}">${v.toFixed(1)}<span class="unit">%</span></div>
       </div>`;
     }).join('');
@@ -706,7 +725,7 @@
     filter = f; composite = false;
     document.getElementById('btn-comp').classList.remove('active');
     syncSummaryActive();
-    renderCards();
+    renderCards(); // サマリー数値はフィルタで変わらないのでupdateSummaryは不要
   }
 
   function syncSummaryActive() {
@@ -718,8 +737,11 @@
   // ===== Modal =====
   function openModal(id) {
     modalCustomer = customers.find(c => c.id === id);
-    if (!modalCustomer) return;
-    mTab = 'achievement';
+    if (!modalCustomer) {
+      console.warn(`openModal: id=${id} が customers に見つかりません`);
+      return;
+    }
+    mTab = metric;
     renderModal();
     document.getElementById('overlay').classList.add('open');
   }
@@ -728,13 +750,13 @@
     const c = modalCustomer;
     document.getElementById('m-tags').innerHTML =
       `<span class="mtag">No.${c.id}</span>` +
-      (c.industry ? `<span class="mtag">${c.industry}</span>` : '') +
-      (c.manager  ? `<span class="mtag">担当：${c.manager}</span>` : '');
-    document.getElementById('m-name').textContent = c.name;
+      (c.industry ? `<span class="mtag">${__escK(c.industry)}</span>` : '') +
+      (c.manager  ? `<span class="mtag">担当：${__escK(c.manager)}</span>` : '');
+    document.getElementById('m-name').textContent = c.name; // textContent は XSS-safe
     document.getElementById('mb-ach').classList.toggle('active', mTab === 'achievement');
     document.getElementById('mb-prf').classList.toggle('active', mTab === 'profit');
     document.getElementById('m-info').innerHTML =
-      `<span class="modal-info-lbl">最終商談日</span><span>${c.lastMeeting}</span>`;
+      `<span class="modal-info-lbl">最終商談日</span><span>${__escK(c.lastMeeting)}</span>`;
 
     if (mTab === 'achievement') {
       const s  = sig(c.achievement, 'achievement');
@@ -782,6 +804,15 @@
   function setMTab(t) { mTab = t; renderModal(); }
   function maybeClose(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
   function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('compound-overlay').classList.contains('open')) {
+      closeCompoundModal();
+    } else if (document.getElementById('overlay').classList.contains('open')) {
+      closeModal();
+    }
+  });
 </script>
 </body>
 </html>
